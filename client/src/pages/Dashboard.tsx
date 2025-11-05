@@ -30,15 +30,23 @@ export default function Dashboard() {
   });
 
   useEffect(() => {
-    fetch('/attached_assets/student_habits_performance_1762342662058.csv')
-      .then(response => response.text())
+    fetch('/api/student-data')
+      .then(response => {
+        console.log('Fetch response status:', response.status);
+        if (!response.ok) {
+          throw new Error(`HTTP error! status: ${response.status}`);
+        }
+        return response.text();
+      })
       .then(csvText => {
+        console.log('CSV loaded, length:', csvText.length, 'characters');
         Papa.parse(csvText, {
           header: true,
           delimiter: ';',
           skipEmptyLines: true,
           dynamicTyping: false,
           complete: (results) => {
+            console.log('Parse complete, rows:', results.data.length);
             const parsedData = results.data.map((row: any) => ({
               student_id: row.student_id,
               age: parseFloat(row.age),
@@ -57,10 +65,19 @@ export default function Dashboard() {
               extracurricular_participation: row.extracurricular_participation as "Yes" | "No",
               exam_score: parseFloat(row.exam_score),
             }));
+            console.log('Parsed data:', parsedData.length, 'students');
             setAllStudents(parsedData);
             setIsLoading(false);
           },
+          error: (error) => {
+            console.error('Parse error:', error);
+            setIsLoading(false);
+          }
         });
+      })
+      .catch(error => {
+        console.error('Fetch error:', error);
+        setIsLoading(false);
       });
   }, []);
 
